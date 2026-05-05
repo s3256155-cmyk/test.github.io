@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>憲法釋字：秒殺挑戰與刷題神器</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #f39c12;
+            --success: #27ae60;
+            --error: #e74c3c;
+            --bg: #ecf0f1;
+            --white: #ffffff;
+            --btn-practice: #3498db;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            width: 90%;
+            max-width: 600px;
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .timer { color: var(--error); font-size: 1.3rem; }
+        .score { color: var(--primary); }
+
+        .question-card {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 12px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: left;
+            font-size: 1.15rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            border-left: 6px solid var(--accent);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .opt-btn {
+            background: white;
+            border: 2px solid #ddd;
+            padding: 15px 10px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .opt-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #f0f4f8;
+        }
+
+        .opt-btn.correct {
+            background-color: var(--success) !important;
+            color: white !important;
+            border-color: var(--success) !important;
+        }
+
+        .opt-btn.wrong {
+            background-color: var(--error) !important;
+            color: white !important;
+            border-color: var(--error) !important;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            max-width: 300px;
+            margin-top: 20px;
+        }
+
+        .big-btn {
+            padding: 15px 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .big-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-time { background: var(--error); }
+        .btn-practice { background: var(--btn-practice); }
+        .btn-home { background: var(--primary); margin-top: 15px; max-width: 300px; width: 100%; }
+
+        .results-data {
+            font-size: 1.2rem;
+            line-height: 2;
+            margin-bottom: 10px;
+        }
+
+        .final-score {
+            font-size: 3rem;
+            color: var(--accent);
+            font-weight: 900;
+        }
+
+        .review-section {
+            width: 100%;
+            max-width: 500px;
+            text-align: left;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 15px;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            max-height: 230px; 
+            overflow-y: auto;
+        }
+
+        .review-list {
+            list-style-type: none;
+            padding-left: 0;
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .review-list li {
+            background: white;
+            margin-bottom: 10px;
+            padding: 12px;
+            border-left: 4px solid var(--error);
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .review-section { max-height: 200px; }
+            .final-score { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div id="start-screen" class="overlay">
+        <h1 style="color:var(--primary); margin-bottom: 10px;">⚖️ 釋字挑戰與刷題</h1>
+        <p style="color: #555; margin-bottom: 20px;">請選擇你要挑戰的模式</p>
+        
+        <div class="btn-group">
+            <button class="big-btn btn-time" onclick="startGame('time')">⏱️ 60秒競速</button>
+            <button class="big-btn btn-practice" onclick="startGame('practice')">📚 練習模式 (全題庫)</button>
+        </div>
+    </div>
+
+    <div id="end-screen" class="overlay" style="display:none">
+        <h2 id="end-title" style="color:var(--primary); margin-top: 0;">挑戰結束！</h2>
+        <div class="results-data">
+            您的總得分：<div id="res-score" class="final-score">0</div>
+            答對題數：<span id="res-count">0</span> / 正確率：<span id="res-acc">0%</span>
+        </div>
+        
+        <div class="review-section">
+            <h3 style="margin-top: 0; margin-bottom: 10px; font-size: 1.1rem; color: var(--primary);">📝 錯題複習</h3>
+            <ul id="review-list" class="review-list"></ul>
+        </div>
+
+        <button class="big-btn btn-home" onclick="backToHome()">返回主畫面 🏠</button>
+    </div>
+
+    <div class="info-bar">
+        <div class="score">得分: <span id="score">0</span></div>
+        <div class="timer" id="timer-display">⏱ <span id="timer-text">60</span></div>
+    </div>
+
+    <div class="question-card" id="q-text">
+        準備好，關鍵字即將出現...
+    </div>
+
+    <div class="options-grid" id="options-box"></div>
+</div>
+
+<script>
+    const lawData = [
+        { n: "釋字第 137 號", f: "【法官審判受法規釋示之行政命令拘束案】法官在審判時，對於行政機關發布的「解釋性函令」不受其拘束，可依據法律獨立表示合法、適當之見解。" },
+        { n: "釋字第 154 號", f: "【判例違憲審查案】最高法院及行政法院判例具法律拘束力，應視同命令得為違憲審查之客體，且限制以同一事由反覆聲請再審之判例與憲法並無牴觸。" },
+        { n: "釋字第 177 號", f: "【消極不適用法規案】確定判決若消極不適用法規且顯然影響裁判，屬適用法規顯有錯誤之再審事由，且大法官解釋之效力及於聲請人據以聲請之案件。" },
+        { n: "釋字第 185 號", f: "【解釋效力案】司法院大法官所為之解釋，有拘束全國各機關及人民之效力，各機關處理案件事後不得違背，且聲請人得據有利之解釋提起再審或非常上訴。" },
+        { n: "釋字第 193 號", f: "【同一聲請人先後釋憲案】同一聲請人以同一法令先後聲請釋憲未合併辦理者，若符合法定要件，亦為原解釋效力所及。" },
+        { n: "釋字第 216 號", f: "【法官不受行政函釋拘束案】法官審判時，對行政機關發布之解釋性行政規則（函釋），得依法律表示其合法性之確信，不受其拘束。" },
+        { n: "釋字第 264 號", f: "【立院增加預算支出違憲案】立法院對於行政院所提預算案，不得為增加支出之提議，以防止政府預算膨脹。" },
+        { n: "釋字第 325 號", f: "【立法院文件調閱權案】確立立法院享有文件調閱權，但受權力分立限制，不得侵犯監察院調查權或檢察機關之偵查權。" },
+        { n: "釋字第 328 號", f: "【固有疆域之界定案】領土界定屬高度政治性行為（政治問題），非司法機關受法律解釋之審查範圍。" },
+        { n: "釋字第 331 號", f: "【不分區立委喪失黨籍案】全國不分區及僑選立法委員，如喪失其所由選出之政黨黨員資格時，自應喪失其立法委員之資格。" },
+        { n: "釋字第 342 號", f: "【國會自律與法律制定程序案】法律制定程序之瑕疵若非重大明顯，基於國會自律原則，司法機關應予以尊重而不為違憲審查。" },
+        { n: "釋字第 371 號", f: "【法官聲請釋憲權案】確立法官審理案件時，對適用之法律確信有牴觸憲法之疑義時，得裁定停止程序，聲請釋憲。" },
+        { n: "釋字第 374 號", f: "【判例違憲審查補充案】補充釋字154號，行政法院之判例，與最高法院判例同具相當於命令之效力。" },
+        { n: "釋字第 387 號", f: "【行政院院長總辭案（義務性辭職）】行政院院長於新一屆立法委員就職時應提出總辭。" },
+        { n: "釋字第 388 號", f: "【總統副總統歲費案】總統副總統職務性質與一般公務員有別，預算審議時不得比照一般公務員待遇而為刪減。" },
+        { n: "釋字第 391 號", f: "【預算科目移動流用案】立法院審查預算時，不得將各機關原編預算之科目及金額互相移動、流用。" },
+        { n: "釋字第 392 號", f: "【司法機關羈押權案】關於司法機關與檢察機關對於人身自由限制（羈押）之權限劃分。" },
+        { n: "釋字第 395 號", f: "【公務員懲戒再審議案】公務員受懲戒處分，依法定程序得請求救濟時，如有必要加以限制應以法律為之。" },
+        { n: "釋字第 401 號", f: "【民意代表言論免責權與罷免案】民代受言論免責權保障不受訴追，但選民仍得因其言論及表決不當而依法罷免。" },
+        { n: "釋字第 419 號", f: "【副總統兼任行政院院長案】探討其職務兼容性是否符合憲法分權精神，屬高度政治性之問題。" },
+        { n: "釋字第 432 號", f: "【法律明確性原則案】專門職業人員義務之法律規定，其法律明確性要求之判斷標準為何？" },
+        { n: "釋字第 435 號", f: "【立法委員言論免責權範圍案】保障包含院內與職權有關之附隨行為，但蓄意肢體暴力不在保障範圍內。" },
+        { n: "釋字第 461 號", f: "【參謀總長列席立院備詢案】參謀總長為國防部部長之幕僚長，負有赴立法院各種委員會備詢之義務。" },
+        { n: "釋字第 498 號", f: "【地方官員赴立院備詢案】基於地方自治，地方官員得自行衡酌是否赴立院備詢，立院不得據此刪減補助款。" },
+        { n: "釋字第 499 號", f: "【國大自肥案（修憲界限案）】國民大會通過修憲延長自身任期，探討修憲條文是否違憲及修憲之界限。" },
+        { n: "釋字第 520 號", f: "【核四預算（停建）案】行政院停止執行已法定之預算案，涉及權力分立與預算執行效力之重大爭議。" },
+        { n: "釋字第 535 號", f: "【警察臨檢案】臨檢屬干預基本權之強制措施，必須符合法律保留與比例原則，不得任意對人民查驗身分。" },
+        { n: "釋字第 543 號", f: "【緊急命令發布與執行案（921）】探討緊急命令之法理、發布程序與立法院事後追認之界限。" },
+        { n: "釋字第 559 號", f: "【規費法律保留案】國家向人民收取規費涉及財產權限制，應有法律或具體明確授權之法規命令為依據。" },
+        { n: "釋字第 569 號", f: "【不得對配偶提起自訴案】限制不得對配偶提起自訴，係衡量家庭和諧之立法裁量，未違反訴訟權。" },
+        { n: "釋字第 572 號", f: "【法官聲請釋憲要件案】法官聲請釋憲須對法律有「客觀上形成確信其為違憲之具體理由」。" },
+        { n: "釋字第 574 號", f: "【提高上訴利益額案】民事訴訟法提高上訴額，適用於修法後始上訴者，屬不真正溯及既往，合憲。" },
+        { n: "釋字第 585 號", f: "【三一九槍擊事件真調會案】確立立法院享有一定之調查權，並探討權力行使之憲法界限。" },
+        { n: "釋字第 590 號", f: "【法官裁定停止訴訟程序案】法官聲請釋憲不以本案訴訟已經言詞辯論為必要。" },
+        { n: "釋字第 599 號", f: "【暫時處分案】確立大法官審理案件時，如認有必要，得為暫時處分之裁定。" },
+        { n: "釋字第 601 號", f: "【大法官是否為法官案】探討大法官之身分與俸給是否受憲法司法獨立之保障。" },
+        { n: "釋字第 603 號", f: "【按捺指紋案】強制按捺指紋始得領取身分證，侵害資訊隱私權，屬違憲。" },
+        { n: "釋字第 606 號", f: "【促產條例緩課股票股利案】明定申請租稅緩課須於一定期限，未違背財產權保障與法律保留。" },
+        { n: "釋字第 613 號", f: "【NCC國家通訊傳播委員會組織法案】立法權限制行政首長之人事任命權，是否違反權力分立與行政一體原則。" },
+        { n: "釋字第 617 號", f: "【散布猥褻物品罪案】區分「硬蕊」與「軟蕊」資訊，探討性言論自由受保障之界線。" },
+        { n: "釋字第 623 號", f: "【未成年網路援交廣告限制案】禁止散布促使兒少性交易之訊息，限制商業言論自由是否符合比例原則。" },
+        { n: "釋字第 626 號", f: "【警大拒收色盲案】警大招生簡章規定色盲不得報考，係達成任務之合理手段，未違反平等權。" },
+        { n: "釋字第 627 號", f: "【總統刑事豁免權案】探討總統於刑事偵查中之身分保障及國家機密特權之範圍。" },
+        { n: "釋字第 632 號", f: "【監察院人事停擺案】總統消極不提名監委、立院不行使同意權，致憲法機關停擺屬違憲。" },
+        { n: "釋字第 644 號", f: "【人團法禁共案】禁止人民團體主張共產主義，屬事前言論審查，違反比例原則。" },
+        { n: "釋字第 645 號", f: "【公投審議委員會案】剝奪行政首長對委員之人事決定權，違反權力分立與行政一體。" },
+        { n: "釋字第 649 號", f: "【非視障者禁按摩案】規定非視覺障礙者不得從事按摩業，違反工作權及平等權。" },
+        { n: "釋字第 686 號", f: "【不同聲請人併案救濟案】不同聲請人以同一法令聲請釋憲未併案，基於平等原則亦受原解釋效力所及。" },
+        { n: "釋字第 687 號", f: "【公司負責人逃漏稅處罰案】將公司負責人概處徒刑，剝奪法官裁量權，違反平等原則。" },
+        { n: "釋字第 721 號", f: "【政黨百分之五門檻案】立委選舉政黨比例代表制設有5%門檻，未違反平等權及參政權。" },
+        { n: "釋字第 725 號", f: "【定期失效救濟案】宣告法規範定期失效，聲請人於期限內仍得據解釋請求救濟。" },
+        { n: "釋字第 729 號", f: "【立院對偵查中案件調閱權案】立法院對於「偵查中」之刑事案件，完全不得要求調閱相關卷證。" },
+        { n: "釋字第 741 號", f: "【定期失效併案聲請人救濟案】補充725號，解釋公布前已提出聲請之各併案聲請人亦得請求救濟。" },
+        { n: "釋字第 747 號", f: "【徵收地上權請求案】因興辦公共事業致無法使用土地，土地所有權人得請求國家徵收地上權。" },
+        { n: "釋字第 748 號", f: "【同性婚姻案】未允許同性二人建立永久結合關係，違反婚姻自由及平等權。" },
+        { n: "釋字第 781 號", f: "【軍人年金改革案】年改不生法規範溯及既往問題，未違背信賴保護及比例原則。" },
+        { n: "釋字第 785 號", f: "【消防員健康權案】輪班公務員之健康權保障，及超時服勤應有補償機制。" },
+        { n: "釋字第 789 號", f: "【性侵案被害人警詢證據案】被害人警詢陳述作為證據，探討是否違反被告對質詰問權。" },
+        { n: "釋字第 791 號", f: "【通姦除罪化案】刑法通姦罪規定對性自主權之限制，不符合比例原則。" },
+        { n: "釋字第 793 號", f: "【黨產條例案】黨產條例未違反權力分立、法律不溯及既往與平等原則。" },
+        { n: "111年憲判字第1號", f: "【強制抽血案】" },
+        { n: "111年憲判字第2號", f: "【第二次 強制道歉案】命加害人強制道歉侵害消極言論與思想自由，屬違憲。" },
+        { n: "111年憲判字第6號", f: "【萊劑殘留標準之權限爭議案】強制委託醫療機構抽血，缺乏法官保留原則，侵害身體權。" },
+        { n: "111年憲判字第8號", f: "【親權事件子女意見案】改定親權裁判未聽取未成年子女意見，違反正當程序。" },
+        { n: "111年憲判字第19號", f: "【女性勞工夜間工作案】原則禁止女性於夜間工作，違反性別平等之保障。" },
+        { n: "112年憲判字第1號", f: "【第二次 祭祀公業案】" },
+        { n: "112年憲判字第4號", f: "【有責配偶裁判離婚案】限制唯一有責配偶訴請離婚，若婚姻破綻達相當期間仍不准則違憲。" },
+        { n: "112年憲判字第7號", f: "【限制廠場工會案】限制組成廠場工會之要件無法律授權，違反法律保留原則。" },
+        { n: "112年憲判字第8號", f: "【第二次 誹謗罪案】若表意人經合理查證可合理相信言論為真實，即不罰。" },
+        { n: "112年憲判字第11號", f: "【販賣一級毒品罪案】毒品條例對販賣一級毒品一律無期徒刑起跳，違反比例原則。" },
+        { n: "112年憲判字第18號", f: "【選舉重新計票案】排除地方基層選舉聲請重新計票，違反平等權。" },
+        { n: "113年憲判字第3號", f: "【公然侮辱罪案】限縮於故意貶損他人名譽，且程度逾越合理忍受範圍者。" },
+        { n: "113年憲判字第8號", f: "【死刑合憲性案】僅限適用於情節最嚴重之罪，且須符合最嚴密之正當程序。" },
+        { n: "113年憲判字第9號", f: "【國會改革法案】針對總統報告、調查權、聽證會等進行權力分立界線審查。" }
+
+
+    ];
+
+    let gameMode = 'time'; // 'time' 或 'practice'
+    let score = 0;
+    let correctCount = 0;
+    let totalTried = 0;
+    let timeLeft = 60;
+    let timerInterval;
+    let currentQ = null;
+    let wrongAnswers = [];
+    let practiceQueue = [];
+
+    function backToHome() {
+        document.getElementById('end-screen').style.display = 'none';
+        document.getElementById('start-screen').style.display = 'flex';
+    }
+
+    function startGame(mode) {
+        gameMode = mode;
+        score = 0;
+        correctCount = 0;
+        totalTried = 0;
+        wrongAnswers = [];
+        
+        document.getElementById('score').innerText = score;
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'none';
+        
+        if (gameMode === 'time') {
+            timeLeft = 60;
+            document.getElementById('timer-display').style.color = 'var(--error)';
+            document.getElementById('timer-text').innerText = timeLeft + 's';
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-text').innerText = timeLeft + 's';
+                if(timeLeft <= 0) endGame();
+            }, 1000);
+            
+            nextQuestion();
+        } else if (gameMode === 'practice') {
+            // 練習模式：將整個題庫打亂存入佇列
+            practiceQueue = [...lawData].sort(() => 0.5 - Math.random());
+            document.getElementById('timer-display').style.color = 'var(--btn-practice)';
+            
+            nextQuestion();
+        }
+    }
+
+    function nextQuestion() {
+        const box = document.getElementById('options-box');
+        box.innerHTML = '';
+        
+        if (gameMode === 'practice') {
+            if (practiceQueue.length === 0) {
+                endGame(); // 題目刷完就結束
+                return;
+            }
+            currentQ = practiceQueue.pop();
+            // 顯示剩餘題數
+            document.getElementById('timer-text').innerText = `剩餘 ${practiceQueue.length} 題`;
+        } else {
+            // 競速模式隨機抽題
+            currentQ = lawData[Math.floor(Math.random() * lawData.length)];
+        }
+
+        document.getElementById('q-text').innerHTML = currentQ.f;
+
+        // 產生干擾選項
+        let opts = [currentQ];
+        let others = lawData.filter(x => x.n !== currentQ.n).sort(() => 0.5 - Math.random());
+        opts = opts.concat(others.slice(0, 3)).sort(() => 0.5 - Math.random());
+
+        opts.forEach(o => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn';
+            btn.innerText = o.n;
+            btn.onclick = () => checkAnswer(o.n, btn);
+            box.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(ans, btn) {
+        totalTried++;
+        const allBtns = document.querySelectorAll('.opt-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        if(ans === currentQ.n) {
+            btn.classList.add('correct');
+            score += 10;
+            correctCount++;
+        } else {
+            btn.classList.add('wrong');
+            score = Math.max(0, score - 5);
+            allBtns.forEach(b => { if(b.innerText === currentQ.n) b.classList.add('correct'); });
+            if (!wrongAnswers.some(q => q.n === currentQ.n)) {
+                wrongAnswers.push(currentQ);
+            }
+        }
+
+        document.getElementById('score').innerText = score;
+
+        setTimeout(() => {
+            if (gameMode === 'time' && timeLeft <= 0) return; // 避免競速模式時間到還跳下一題
+            nextQuestion();
+        }, 600); 
+    }
+
+    function endGame() {
+        if (timerInterval) clearInterval(timerInterval);
+        
+        document.getElementById('end-screen').style.display = 'flex';
+        document.getElementById('end-title').innerText = gameMode === 'time' ? '時間到！挑戰結束' : '恭喜！題庫已刷完';
+        
+        document.getElementById('res-score').innerText = score;
+        document.getElementById('res-count').innerText = correctCount;
+        let acc = totalTried === 0 ? 0 : Math.round((correctCount / totalTried) * 100);
+        document.getElementById('res-acc').innerText = acc + '%';
+        
+        const reviewList = document.getElementById('review-list');
+        reviewList.innerHTML = ''; 
+        
+        if (wrongAnswers.length === 0) {
+            const li = document.createElement('li');
+            li.style.borderLeftColor = 'var(--success)';
+            li.style.color = 'var(--success)';
+            li.style.fontWeight = 'bold';
+            li.innerText = gameMode === 'time' ? '太神啦！全部秒殺，沒有錯題！🎉' : '太神啦！整組題庫全對，完全制霸！🎉';
+            reviewList.appendChild(li);
+        } else {
+            wrongAnswers.forEach(q => {
+                const li = document.createElement('li');
+                li.innerHTML = `<strong>${q.n}</strong>：<br>${q.f}`;
+                reviewList.appendChild(li);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
